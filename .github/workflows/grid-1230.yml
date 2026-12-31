@@ -1,0 +1,46 @@
+name: Render public grid 2026-12-30
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/grid-1230.yml']
+permissions:
+  contents: write
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          test ! -e daily-overview-2026-12-30.png
+          sudo apt-get update -qq
+          sudo apt-get install -y fonts-noto-cjk python3-pil
+          /usr/bin/python3 - <<'PY'
+          from PIL import Image, ImageFont, ImageDraw
+          navy = '#152b45'
+          image = Image.new('RGB',(1000,740),'#eff5fc')
+          draw = ImageDraw.Draw(image)
+          def label(left,top,text,size,color=navy,anchor='lm'):
+              font = ImageFont.truetype('/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc',size,index=2)
+              assert draw.textbbox((left,top),text,font=font,anchor=anchor)[2] < 995
+              draw.text((left,top),text,font=font,fill=color,anchor=anchor)
+          draw.rectangle((0,0,1000,249),navy)
+          label(35,55,'Instagram  ·  竞品日报',48,'white')
+          label(35,122,'2026.12.30    北京时间    /    公开收录',31,'#ffcf33')
+          draw.rectangle((0,168,1000,170),'#ffcf33')
+          draw.rectangle((0,250,1000,349),'white')
+          for center,heading,count in zip([120,395,705,920],['已收录','Open English','Novakid LATAM','合计'],['官号发布','3','2','5']):
+              label(center,208,heading,32,'white','mm')
+              label(center,298,count,40,navy,'mm')
+              label(center,398,'合作达人' if center==120 else '—',38,navy,'mm')
+          draw.rectangle((0,450,1000,740),'white')
+          label(35,505,'另外收录',35)
+          label(35,570,'Harmon Hall 分校 2 条   ·   Open English 创始人共创 1 条',32)
+          label(35,645,'以上另列内容不计入主号或外部达人合作。',29)
+          label(35,698,'—  公开信息不足，暂未核实美国西语裔达人合作。',29)
+          image.save('daily-overview-2026-12-30.png')
+          PY
+          git config user.name github-actions[bot]
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add daily-overview-2026-12-30.png
+          git commit -m 'Publish Dec 30 public Instagram grid'
+          git push origin HEAD:main
